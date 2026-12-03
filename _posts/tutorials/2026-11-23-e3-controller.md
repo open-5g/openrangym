@@ -193,7 +193,7 @@ jbpf:
 # One encoding per process; dApps must speak the same one.
 e3:
   encoding:        asn1     # asn1 | json
-  link_layer:      zmq      # zmq | posix
+  link_layer:      zmq      # zmq | posix | uring
   transport:       tcp      # tcp | ipc | sctp
   setup_port:      9990
   publisher_port:  9991
@@ -213,6 +213,7 @@ A few notes on these values:
 {: .text-justify}
 
 - **`radio` is checked, not trusted.** The controller compares it with the first slot the gNB delivers and refuses to publish on a mismatch, naming both sides.
+- **`link_layer: uring`** needs libe3 built with liburing 2.5 or newer (Ubuntu 24.04). On Ubuntu 22.04, `build.sh` builds libe3 without it and the controller serves `zmq` and `posix`.
 - **`codelet_base_path`** is resolved by the gNB when it loads a codelet, so it must be the path as the gNB sees it (this matters in containers).
 - **Pin the threads** to cores that exist, that are not used by the gNB, and that are disjoint from the dApp's. Unpinned threads cost latency.
 - **JSON dApps.** For NVIDIA Aerial dApps, use `encoding: json` with ports `5555`/`5556`/`5557`. To serve ASN.1 and JSON dApps at the same time, run two controllers on different ports.
@@ -259,7 +260,7 @@ The controller does not touch the gNB's codelet loader until the first dApp subs
 ### Connect a dApp
 
 The E3 Controller serves the E3SM-L1-KPM and Spectrum service models over ASN.1 on ZMQ/TCP. Any dApp built on the
-[dApp library](https://github.com/wineslab/dApp-library) (`libe3py` 0.6.1) can attach to it. This section runs the
+[dApp library](https://github.com/wineslab/dApp-library) (`libe3py` 0.7) can attach to it. This section runs the
 library's spectrum dApp, which reads the uplink I/Q of each slot from `/dev/shm/e3_ran_buffers` and answers with a
 PRB blacklist.
 {: .text-justify}
@@ -276,14 +277,14 @@ The dApp must see the same `/dev/shm` as the gNB and the controller. In a contai
 {: .text-justify}
 
 **Install the dApp library.** Use a release of the [dApp library](https://github.com/wineslab/dApp-library) (PyPI
-package `dapps`) 0.4.3 or later, the first release that reads the controller's L1-KPM indications. Python 3.12 or
+package `dapps`) 0.5.1 or later, the first release that reads the controller's L1-KPM indications. Python 3.12 or
 later is required.
 {: .text-justify}
 
 ```bash
 python3.12 -m venv dapp-venv
-dapp-venv/bin/pip install "dapps>=0.4.3"       # brings libe3py 0.6.x
-git clone -b v0.4.3 https://github.com/wineslab/dApp-library.git   # for examples/spectrum_dapp.py
+dapp-venv/bin/pip install "dapps>=0.5.1"       # brings libe3py 0.7.x
+git clone -b 0.5.1 https://github.com/wineslab/dApp-library.git   # for examples/spectrum_dapp.py
 ```
 
 **Run it.** Replace `--num-prbs` and `--center-freq` with the values of your cell (273 PRBs, 3619.2 MHz here).
